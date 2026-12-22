@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberBot Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <strong id="title">CyberBot</strong>
+  <nav id="nav" hidden>
+    <button data-tab="embeds" class="active">Embeds</button>
+    <button data-tab="tags">Custom commands</button>
+    <button data-tab="settings">Settings</button>
+    <button id="logout">Log out</button>
+  </nav>
+</header>
+<div id="status" role="status"></div>
+
+<section id="login" hidden>
+  <p>Sign in with a Discord account that has <b>Manage Server</b> on this server.</p>
+  <a class="button" href="/login">Log in with Discord</a>
+</section>
+
+<main id="embeds" class="tab" hidden>
+  <form id="embedForm" autocomplete="off">
+    <div class="row">
+      <label>Saved embeds <select id="embedList"></select></label>
+      <label>Name <input id="name" pattern="[a-z0-9_\-]{1,32}" maxlength="32" required placeholder="rules"></label>
+    </div>
+    <label>Author <input id="author" maxlength="256"></label>
+    <label>Title <input id="etitle" maxlength="256"></label>
+    <label>Title link <input id="url" type="url"></label>
+    <label>Description <textarea id="description" rows="6" maxlength="4096"></textarea></label>
+    <div class="row">
+      <label>Colour <input id="color" type="color" value="#5865f2"></label>
+      <label class="check"><input id="timestamp" type="checkbox"> Timestamp</label>
+    </div>
+    <label>Thumbnail URL <input id="thumbnail" type="url"></label>
+    <label>Image URL <input id="image" type="url"></label>
+    <label>Footer <input id="footer" maxlength="2048"></label>
+    <div id="fields"></div>
+    <button type="button" id="addField">+ Add field</button>
+    <p class="hint">Placeholders: {server}. In the welcome message also {user} and {count}.</p>
+    <div class="row">
+      <button type="submit">Save</button>
+      <button type="button" id="deleteEmbed" class="danger">Delete</button>
+    </div>
+    <div class="row">
+      <label>Channel <select id="sendChannel"></select></label>
+      <button type="button" id="send">Save and send</button>
+      <button type="button" id="update">Save and update sent copies</button>
+    </div>
+  </form>
+  <div>
+    <h2>Preview <small>(approximate)</small></h2>
+    <div id="preview"></div>
+  </div>
+</main>
+
+<main id="tags" class="tab" hidden>
+  <form id="tagForm" autocomplete="off">
+    <label>Saved commands <select id="tagList"></select></label>
+    <label>Name <input id="tagName" pattern="[a-z0-9_\-]{1,32}" maxlength="32" required></label>
+    <label>Text <textarea id="tagContent" rows="5" maxlength="2000"></textarea></label>
+    <label>Attach embed <select id="tagEmbed"></select></label>
+    <p class="hint">Members run it with /tag name.</p>
+    <div class="row"><button type="submit">Save</button>
+      <button type="button" id="deleteTag" class="danger">Delete</button></div>
+  </form>
+</main>
+
+<main id="settings" class="tab" hidden>
+  <form id="settingsForm">
+    <label>Welcome channel <select id="welcome_channel"></select></label>
+    <label>Welcome embed <select id="welcome_embed"></select></label>
+    <label>Autorole (roles without staff permissions) <select id="autorole"></select></label>
+    <label>Moderation log channel <select id="log_channel"></select></label>
+    <button type="submit">Save settings</button>
+  </form>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

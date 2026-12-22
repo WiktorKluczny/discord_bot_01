@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #1e1f22; color: #dbdee1; font: 15px/1.45 system-ui, sans-serif; }
+[hidden] { display: none !important; }
+header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 12px 20px; background: #111214; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; padding: 20px; max-width: 1200px; margin: auto; }
+form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+label { display: flex; flex-direction: column; gap: 4px; flex: 1; font-size: 13px; color: #b5bac1; }
+label.check { flex-direction: row; align-items: center; flex: 0 0 auto; }
+input, textarea, select { background: #2b2d31; color: #dbdee1; border: 1px solid #3f4147; border-radius: 4px; padding: 8px; font: inherit; width: 100%; }
+input[type=checkbox] { width: auto; }
+input[type=color] { height: 38px; padding: 2px; }
+button, .button { background: #5865f2; color: #fff; border: 0; border-radius: 4px; padding: 8px 14px; font: inherit; cursor: pointer; text-decoration: none; }
+nav button { background: #2b2d31; } nav button.active { background: #5865f2; }
+button.danger { background: #a12d2f; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.hint, small { color: #949ba4; font-size: 12px; }
+#login { padding: 40px 20px; text-align: center; }
+#status { position: fixed; bottom: 16px; right: 16px; padding: 10px 14px; border-radius: 4px; background: #248046; z-index: 2; }
+#status:empty { display: none; } #status.error { background: #a12d2f; }
+fieldset { border: 1px solid #3f4147; border-radius: 4px; display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+.embed { background: #2b2d31; border-left: 4px solid #5865f2; border-radius: 4px; padding: 12px 16px; max-width: 520px; display: flow-root; overflow-wrap: anywhere; white-space: pre-wrap; }
+.thumb { float: right; max-width: 80px; max-height: 80px; margin-left: 12px; border-radius: 4px; }
+.big { max-width: 100%; margin-top: 12px; border-radius: 4px; }
+.author { font-weight: 600; font-size: 13px; } .etitle { font-weight: 700; margin: 4px 0; color: #fff; }
+.grid { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
+.field { flex-basis: 100%; } .field.inline { flex: 1 1 28%; }
+.field b { display: block; font-size: 13px; }
+.footer { margin-top: 10px; font-size: 12px; color: #b5bac1; }
