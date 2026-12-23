@@ -1,5 +1,6 @@
 """Dashboard: Discord OAuth2 login; only members with Manage Server may use it."""
 import logging
+import re
 import secrets
 import time
 from pathlib import Path
@@ -10,6 +11,7 @@ import discord
 from aiohttp import web
 
 from bot import embeds
+from bot.core import LOG_TYPES
 
 STATIC = Path(__file__).parent / "static"
 API = "https://discord.com/api/v10"
@@ -156,6 +158,39 @@ async def state(request):
     })
 
 
+def readable(guild, text: str) -> str:
+    """Turn <@id> and <#id> into names for the browser."""
+    def name(match):
+        kind, raw = match.group(1), int(match.group(2))
+        found = guild.get_member(raw) if kind == "@" else guild.get_channel(raw)
+        return f"{kind}{found.name}" if found else match.group(0)
+
+    return re.sub(r"<([@#])(\d+)>", name, text)
+
+
+async def search_logs(request):
+    bot, query = request.app[BOT], request.query
+    type_ = query.get("type", "")
+    if type_ and type_ not in LOG_TYPES:
+        raise ValueError("Unknown log type.")
+
+    def number(key, default):
+        raw = query.get(key) or str(default)
+        if not raw.isdecimal() or len(raw) > 6:
+            raise ValueError(f"{key} must be a number.")
+        return int(raw)
+
+    user = query.get("user", "").strip()
+    if user and not (user.isdecimal() and len(user) <= 20):
+        raise ValueError("User must be a numeric Discord ID.")
+    rows, total = bot.db.search_events(type_, query.get("q", "")[:100], user,
+                                       number("days", 0), number("page", 1), 25)
+    guild = bot.get_guild(bot.config.guild_id)
+    return web.json_response({"total": total, "events": [
+        {"created": r["created"], "type": r["type"], "title": r["title"],
+         "detail": readable(guild, r["detail"])} for r in rows]})
+
+
 async def save_embed(request):
     request.app[BOT].db.save_embed(valid_name(request), embeds.clean(await body(request)))
     return web.json_response({"ok": True})
@@ -259,6 +294,7 @@ def create_app(bot) -> web.Application:
         web.get("/", index), web.get("/login", login), web.get("/callback", callback),
         web.static("/static", STATIC),
         web.get("/api/state", state),
+        web.get("/api/logs", search_logs),
         web.put("/api/embeds/{name}", save_embed), web.delete("/api/embeds/{name}", delete_embed),
         web.post("/api/embeds/{name}/send", send_embed),
         web.post("/api/embeds/{name}/update", update_sent),

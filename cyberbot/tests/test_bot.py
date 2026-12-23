@@ -168,3 +168,71 @@ def test_logging_events_and_dashboard_audit():
             await bot.unload_extension(name)
 
     asyncio.run(run())
+
+
+def test_log_setup_search_and_filters():
+    async def run():
+        import discord
+        bot = CyberBot(CFG)
+        await bot.load_cogs()
+        bot.get_guild = lambda i: None
+        cog = bot.get_cog("Logs")
+        replies = []
+
+        async def send(content=None, **kwargs):
+            replies.append((content, kwargs))
+
+        class Channel(discord.TextChannel):
+            mention = "<#7>"
+
+            def permissions_for(self, who):
+                return discord.Permissions.all()
+
+        channel = Channel.__new__(Channel)
+        channel.id = 7
+        interaction = NS(channel=channel, guild=NS(me=1, default_role=2),
+                         response=NS(send_message=send))
+        await cog.setup.callback(cog, interaction)
+        assert bot.db.settings()["log_audit"] == "7" and "Warning" in replies[-1][0]
+
+        embed = discord.Embed(title="Message deleted")
+        embed.add_field(name="Author", value="<@123> (123)")
+        embed.add_field(name="Content", value="private words")
+        await bot.send_log("log_messages", embed)
+        await bot.send_log("log_members", discord.Embed(title="100%_joined"))
+        rows, total = bot.db.search_events()
+        assert total == 2 and "private words" not in "".join(r["detail"] for r in rows)
+        assert bot.db.search_events(type_="messages", user="123")[1] == 1
+        assert bot.db.search_events(text="%_j")[1] == 1
+        assert bot.db.search_events(text="x%")[1] == 0
+
+        await cog.search.callback(cog, interaction, log_type="messages")
+        assert replies[-1][1]["embed"].title == "Logs: 1 match(es)"
+        await cog.off.callback(cog, interaction)
+        assert bot.db.settings()["log_audit"] == ""
+
+        group = bot.tree.get_command("logs", guild=discord.Object(42)).to_dict(bot.tree)
+        assert [o["name"] for o in group["options"]] == ["setup", "off", "status", "search"]
+        assert group["default_member_permissions"] == discord.Permissions(manage_guild=True).value
+
+        member = NS(name="alice")
+        guild = NS(get_member=lambda i: member, get_channel=lambda i: None)
+        bot.get_guild = lambda i: guild
+        app = create_app(bot)
+        import web.app as webapp
+        original, webapp.is_admin = webapp.is_admin, lambda b, u: True
+        try:
+            async with TestClient(TestServer(app)) as client:
+                assert (await client.get("/api/logs")).status == 401
+                app[SESSIONS]["ok"] = {"user_id": 1, "csrf": "c", "expires": time.time() + 60}
+                client.session.cookie_jar.update_cookies({"sid": "ok"})
+                data = await (await client.get("/api/logs?type=messages")).json()
+                assert data["total"] == 1 and "@alice" in data["events"][0]["detail"]
+                for bad in ("type=nope", "page=x", "user=abc", "days=-1"):
+                    assert (await client.get(f"/api/logs?{bad}")).status == 400
+        finally:
+            webapp.is_admin = original
+        for name in list(bot.extensions):
+            await bot.unload_extension(name)
+
+    asyncio.run(run())

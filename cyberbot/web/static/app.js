@@ -182,8 +182,40 @@ $("settingsForm").addEventListener("submit", run(async () => {
   say("Settings saved.");
 }));
 
+let logPage = 1;
+
+async function searchLogs(page = 1) {
+  const query = new URLSearchParams({
+    type: $("logType").value, q: $("logText").value, user: $("logUser").value.trim(),
+    days: $("logDays").value, page,
+  });
+  const result = await api("GET", `/api/logs?${query}`);
+  logPage = page;
+  const pages = Math.max(1, Math.ceil(result.total / 25));
+  $("logCount").textContent = `${result.total} event(s), page ${page} of ${pages}`;
+  $("logPrev").disabled = page <= 1;
+  $("logNext").disabled = page >= pages;
+  $("logResults").replaceChildren(...result.events.map((e) => {
+    const item = el("article", "event");
+    item.append(
+      el("b", "", `[${e.type}] ${e.title}`),
+      el("small", "", new Date(e.created * 1000).toLocaleString()),
+      el("div", "", e.detail),
+    );
+    return item;
+  }));
+}
+
+$("logForm").addEventListener("submit", run(() => searchLogs(1)));
+$("logType").onchange = run(() => searchLogs(1));
+$("logPrev").onclick = run(() => searchLogs(logPage - 1));
+$("logNext").onclick = run(() => searchLogs(logPage + 1));
+
 for (const button of document.querySelectorAll("nav button[data-tab]")) {
   button.onclick = () => {
+    // refresh: /logs setup in Discord may have changed the channels meanwhile
+    if (button.dataset.tab === "settings") run(load)();
+    if (button.dataset.tab === "logs") run(() => searchLogs(1))();
     document.querySelectorAll("nav button[data-tab]").forEach((b) => b.classList.toggle("active", b === button));
     document.querySelectorAll(".tab").forEach((t) => (t.hidden = t.id !== button.dataset.tab));
   };

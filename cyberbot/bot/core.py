@@ -6,6 +6,17 @@ from discord.ext import commands
 
 from .db import Database
 
+# log type -> (settings key holding its channel, label)
+LOG_TYPES = {
+    "moderation": ("log_channel", "Moderation commands"),
+    "members": ("log_members", "Member joins and leaves"),
+    "messages": ("log_messages", "Deleted and edited messages"),
+    "server": ("log_server", "Server changes and manual staff actions"),
+    "audit": ("log_audit", "Command and dashboard use"),
+}
+# message text is posted to the channel but never written to the database
+UNSTORED_FIELDS = {"Content", "Before", "After"}
+
 DANGEROUS = ("administrator", "manage_guild", "manage_roles", "manage_channels", "manage_messages",
              "manage_webhooks", "kick_members", "ban_members", "moderate_members",
              "mention_everyone")
@@ -39,7 +50,12 @@ class CyberBot(commands.Bot):
         await self.tree.sync(guild=discord.Object(self.config.guild_id))
 
     async def send_log(self, setting: str, embed: discord.Embed):
-        """Post to the channel configured for this log type. Logging never breaks a command."""
+        """Record the event and post it to the configured channel. Never breaks a command."""
+        type_ = next(t for t, (key, _) in LOG_TYPES.items() if key == setting)
+        parts = [embed.description or ""] + [
+            f"{f.name}: {f.value}" for f in embed.fields if f.name not in UNSTORED_FIELDS]
+        self.db.add_event(type_, embed.title or "", "\n".join(p for p in parts if p),
+                          self.config.log_retention_days)
         guild = self.get_guild(self.config.guild_id)
         channel = guild.get_channel(int(self.db.get_setting(setting) or 0)) if guild else None
         if not channel:

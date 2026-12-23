@@ -2,9 +2,15 @@
 import logging
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
+from ..core import LOG_TYPES
+
 audit_log = logging.getLogger("cyberbot.audit")
+TYPE_CHOICES = [app_commands.Choice(name=label, value=t) for t, (_, label) in LOG_TYPES.items()]
+SETUP_CHOICES = [app_commands.Choice(name="All log types", value="all"), *TYPE_CHOICES]
+PAGE_SIZE = 8
 
 
 def make(title, color=0x5865F2, **fields) -> discord.Embed:
@@ -30,6 +36,68 @@ def describe(value) -> str:
 class Logs(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+
+    logs = app_commands.Group(
+        name="logs", description="Configure and search logs", guild_only=True,
+        default_permissions=discord.Permissions(manage_guild=True))
+
+    @logs.command(description="Send logs to this channel (or a chosen one)")
+    @app_commands.rename(log_type="type")
+    @app_commands.choices(log_type=SETUP_CHOICES)
+    async def setup(self, interaction: discord.Interaction, log_type: str = "all",
+                    channel: discord.TextChannel | None = None):
+        channel = channel or interaction.channel
+        if not isinstance(channel, discord.TextChannel):
+            raise ValueError("Use this in a normal text channel.")
+        perms = channel.permissions_for(interaction.guild.me)
+        if not (perms.view_channel and perms.send_messages and perms.embed_links):
+            raise ValueError("I need View Channel, Send Messages and Embed Links there.")
+        types = list(LOG_TYPES) if log_type == "all" else [log_type]
+        for t in types:
+            self.bot.db.set_setting(LOG_TYPES[t][0], str(channel.id))
+        text = f"{channel.mention} now receives: " + ", ".join(LOG_TYPES[t][1] for t in types)
+        if channel.permissions_for(interaction.guild.default_role).view_channel:
+            text += "\n**Warning:** everyone can read this channel. Make it staff-only."
+        await interaction.response.send_message(text, ephemeral=True)
+
+    @logs.command(description="Stop posting logs to a channel")
+    @app_commands.rename(log_type="type")
+    @app_commands.choices(log_type=SETUP_CHOICES)
+    async def off(self, interaction: discord.Interaction, log_type: str = "all"):
+        for t in (list(LOG_TYPES) if log_type == "all" else [log_type]):
+            self.bot.db.set_setting(LOG_TYPES[t][0], "")
+        await interaction.response.send_message(
+            "Channel posting turned off. Events are still kept for search.", ephemeral=True)
+
+    @logs.command(description="Show which channel gets which log")
+    async def status(self, interaction: discord.Interaction):
+        settings = self.bot.db.settings()
+        lines = [f"**{label}:** " + (f"<#{settings[key]}>" if settings.get(key) else "off")
+                 for key, label in LOG_TYPES.values()]
+        await interaction.response.send_message("\n".join(lines), ephemeral=True)
+
+    @logs.command(description="Search and filter stored log events")
+    @app_commands.rename(log_type="type")
+    @app_commands.describe(text="Word to look for", user="Events that involve this user",
+                           days="Only the last N days")
+    @app_commands.choices(log_type=TYPE_CHOICES)
+    async def search(self, interaction: discord.Interaction, log_type: str = "",
+                     text: app_commands.Range[str, 1, 100] | None = None,
+                     user: discord.User | None = None,
+                     days: app_commands.Range[int, 1, 365] | None = None,
+                     page: app_commands.Range[int, 1, 10000] = 1):
+        rows, total = self.bot.db.search_events(
+            log_type, text or "", str(user.id) if user else "", days or 0, page, PAGE_SIZE)
+        pages = max(1, -(-total // PAGE_SIZE))
+        embed = discord.Embed(title=f"Logs: {total} match(es)", color=0x5865F2)
+        for row in rows:
+            embed.add_field(
+                name=f"[{row['type']}] {row['title']}"[:256],
+                value=f"<t:{int(row['created'])}:f>\n{row['detail'][:450]}", inline=False)
+        if not rows:
+            embed.description = "Nothing found on this page."
+        embed.set_footer(text=f"Page {page} of {pages}")
+        await interaction.response.send_message(embed=embed, ephemeral=True)
 
     def ours(self, guild_id) -> bool:
         return guild_id == self.bot.config.guild_id

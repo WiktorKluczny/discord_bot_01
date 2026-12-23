@@ -16,6 +16,7 @@ class Config:
     nvd_api_key: str
     db_path: str
     log_message_content: bool = False
+    log_retention_days: int = 30
 
 
 def load_config() -> Config:
@@ -35,4 +36,5 @@ def load_config() -> Config:
         nvd_api_key=os.getenv("NVD_API_KEY", ""),
         db_path=os.getenv("DB_PATH", "cyberbot.db"),
         log_message_content=os.getenv("LOG_MESSAGE_CONTENT", "").lower() in ("1", "true", "yes"),
+        log_retention_days=max(1, int(os.getenv("LOG_RETENTION_DAYS") or 30)),
     )

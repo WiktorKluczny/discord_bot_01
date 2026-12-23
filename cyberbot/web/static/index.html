@@ -12,6 +12,7 @@
   <nav id="nav" hidden>
     <button data-tab="embeds" class="active">Embeds</button>
     <button data-tab="tags">Custom commands</button>
+    <button data-tab="logs">Logs</button>
     <button data-tab="settings">Settings</button>
     <button id="logout">Log out</button>
   </nav>
@@ -69,6 +70,31 @@
     <div class="row"><button type="submit">Save</button>
       <button type="button" id="deleteTag" class="danger">Delete</button></div>
   </form>
+</main>
+
+<main id="logs" class="tab" hidden>
+  <form id="logForm" autocomplete="off">
+    <div class="row">
+      <label>Type <select id="logType">
+        <option value="">All types</option>
+        <option value="moderation">Moderation commands</option>
+        <option value="members">Members</option>
+        <option value="messages">Messages</option>
+        <option value="server">Server changes</option>
+        <option value="audit">Command and dashboard use</option>
+      </select></label>
+      <label>Search text <input id="logText" maxlength="100"></label>
+      <label>User ID <input id="logUser" inputmode="numeric" pattern="[0-9]{1,20}"></label>
+      <label>Last N days <input id="logDays" type="number" min="1" max="365"></label>
+      <button type="submit">Search</button>
+    </div>
+  </form>
+  <p class="hint" id="logCount"></p>
+  <div id="logResults"></div>
+  <div class="row">
+    <button type="button" id="logPrev">Newer</button>
+    <button type="button" id="logNext">Older</button>
+  </div>
 </main>
 
 <main id="settings" class="tab" hidden>

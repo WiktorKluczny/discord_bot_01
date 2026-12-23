@@ -14,6 +14,10 @@ CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS warnings(
     id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
     mod_id INTEGER NOT NULL, reason TEXT NOT NULL, created REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS events(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, created REAL NOT NULL,
+    type TEXT NOT NULL, title TEXT NOT NULL, detail TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS events_created ON events(created);
 """
 
 
@@ -73,6 +77,33 @@ class Database:
 
     def set_setting(self, key, value):
         self._run("INSERT OR REPLACE INTO settings VALUES(?,?)", (key, value))
+
+    # log events (searchable history)
+    def add_event(self, type_, title, detail, keep_days):
+        now = time.time()
+        self._run("INSERT INTO events(created, type, title, detail) VALUES(?,?,?,?)",
+                  (now, type_, title, detail))
+        self._run("DELETE FROM events WHERE created < ?", (now - keep_days * 86400,))
+
+    def search_events(self, type_="", text="", user="", days=0, page=1, size=10):
+        """Newest first. Returns (rows, total matches)."""
+        where, args = ["1=1"], []
+        if type_:
+            where.append("type = ?")
+            args.append(type_)
+        for term in (text, user):
+            if term:
+                escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                where.append("(title || ' ' || detail) LIKE ? ESCAPE '\\'")
+                args.append(f"%{escaped}%")
+        if days:
+            where.append("created >= ?")
+            args.append(time.time() - days * 86400)
+        clause = " AND ".join(where)
+        total = self._run(f"SELECT COUNT(*) FROM events WHERE {clause}", args).fetchone()[0]
+        rows = self._run(f"SELECT * FROM events WHERE {clause} ORDER BY id DESC LIMIT ? OFFSET ?",
+                         [*args, size, (max(page, 1) - 1) * size]).fetchall()
+        return rows, total
 
     # warnings
     def add_warning(self, user_id, mod_id, reason):

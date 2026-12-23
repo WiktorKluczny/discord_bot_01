@@ -62,17 +62,11 @@ class Moderation(commands.Cog):
                                   override=True)
 
     async def log(self, interaction, action, target, reason):
-        channel = interaction.guild.get_channel(int(self.bot.db.get_setting("log_channel") or 0))
-        if not channel:
-            return
         embed = discord.Embed(title=action, color=0xED4245, timestamp=discord.utils.utcnow())
         embed.add_field(name="Target", value=f"{target} ({target.id})")
-        embed.add_field(name="Moderator", value=interaction.user.mention)
+        embed.add_field(name="Moderator", value=f"{interaction.user.mention} ({interaction.user.id})")
         embed.add_field(name="Reason", value=reason[:1024], inline=False)
-        try:
-            await channel.send(embed=embed)
-        except discord.HTTPException:
-            self.bot.log.warning("Could not write to the mod log channel")
+        await self.bot.send_log("log_channel", embed)
 
     async def _act(self, interaction, member, action, reason, coro_factory):
         if error := hierarchy_error(interaction, member):

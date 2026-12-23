@@ -20,7 +20,7 @@ Python 3.10+.
 
 ## Commands
 - General: help, ping, serverinfo, userinfo, avatar, poll, tag, embed
-- Moderation: kick, ban, unban, timeout, untimeout, purge, slowmode, warn add/list/clear
+- Moderation: kick, ban, unban, timeout, untimeout, purge, slowmode, warn add/list/clear, logs setup/off/status/search
 - Programming: hash, hashid, encode, decode, jwt, timestamp
 - Forensics: filetype, exif, strings, defang, refang, iocs
 - Infrastructure OSINT: dns, whois, subdomains, cve, unshorten
@@ -30,6 +30,11 @@ Embed editor with preview (send, and later update already sent copies), custom c
 (`/tag`), welcome message, autorole, moderation log channel.
 
 ## Logs
+- `/logs setup` in a channel sends all log types there; pick `type` or `channel` to split them.
+- `/logs off`, `/logs status`
+- `/logs search` filters by type, text, user and age. The dashboard has the same under **Logs**.
+- Events are kept for `LOG_RETENTION_DAYS` (default 30), even with no channel set.
+  Message text is never stored in the database. Old entries are removed when a new event arrives.
 Choose a channel per log type under Settings in the dashboard (empty = off).
 - Server changes and manual staff actions need the **View Audit Log** permission on the bot's role.
 - Message text: enable **Message Content Intent** in the portal, then set `LOG_MESSAGE_CONTENT=true`.

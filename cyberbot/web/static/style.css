@@ -27,3 +27,8 @@ fieldset { border: 1px solid #3f4147; border-radius: 4px; display: flex; flex-di
 .field { flex-basis: 100%; } .field.inline { flex: 1 1 28%; }
 .field b { display: block; font-size: 13px; }
 .footer { margin-top: 10px; font-size: 12px; color: #b5bac1; }
+#logs { display: block; }
+button:disabled { opacity: .4; cursor: default; }
+.event { background: #2b2d31; border-radius: 4px; padding: 10px 14px; margin-bottom: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.event small { margin-left: 8px; }
+#logs .row { margin-bottom: 8px; }
